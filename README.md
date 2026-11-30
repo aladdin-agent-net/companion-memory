@@ -24,8 +24,10 @@ Extracted from an AI-character chat app I built, then cleaned up into a standalo
 
 ## Install
 
+Not on the npm registry yet. Install the release tarball from GitHub (the import name is still `companion-memory`):
+
 ```bash
-npm install companion-memory
+npm install https://github.com/aladdin-agent-net/companion-memory/releases/download/v0.2.0/companion-memory-0.2.0.tgz
 ```
 
 Requires Node 20+ (uses Web Crypto). `SqlStore` with `node:sqlite` needs Node 22.5+.
