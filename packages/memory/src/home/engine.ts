@@ -1,10 +1,12 @@
 import type {MemoryEngine, ExtractResult} from '../engine.js';
 import {assertId, assertInput, assertTimestamp, assertUnitInterval, MemoryError} from '../errors.js';
 import type {ChatTurn} from '../types.js';
+import {suggestSafetyTags, UNREVIEWED_CATEGORY} from './classify.js';
 import {clampImportance, describeEpisode, formatAgo, relativeRange, type RelativeRange} from './episodes.js';
 import {assessAction, DEFAULT_SAFETY_POLICY, EMBODIED_MEMORY_RULES, type ActionRequest, type MemoryEvidence, type SafetyDecision, type SafetyPolicy} from './safety.js';
 import {
   DEFAULT_SPEAKER_POLICY,
+  isTrustedAdult,
   memoryAccessFor,
   resolveSpeaker,
   type IdentitySignal,
@@ -229,7 +231,7 @@ export function createHomeMemory(options: HomeMemoryOptions) {
     const name = ref.label?.trim() || ref.id!;
     let id = ref.id ?? slug(name);
     if (!ref.id && objects.some(o => o.id === id)) id = `${id}-${crypto.randomUUID().slice(0, 8)}`;
-    const object = await upsertObject({id, name, aliases: [], safetyTags: [], ...(ref.category ? {category: ref.category} : {})});
+    const object = await upsertObject({id, name, aliases: [], safetyTags: suggestSafetyTags(name), category: ref.category ?? UNREVIEWED_CATEGORY});
     return {object, created: true};
   }
 
@@ -298,6 +300,21 @@ export function createHomeMemory(options: HomeMemoryOptions) {
   async function describe(list: Episode[]): Promise<string[]> {
     const [members, places] = await Promise.all([store.listMembers(key), store.listPlaces(key)]);
     return list.map(e => describeEpisode(e, {members, places, utcOffsetMinutes: tz}));
+  }
+
+  /** Keep only the episodes this speaker may hear about. */
+  async function visibleEpisodes(speaker: SpeakerResolution, list: Episode[]): Promise<Episode[]> {
+    const access = memoryAccessFor(speaker);
+    if (access.timeline === 'none') return [];
+    const own = (e: Episode) => e.kind !== 'conversation' || (speaker.memberId != null && e.actorIds.includes(speaker.memberId));
+    if (access.timeline === 'all') return list.filter(own);
+    const restricted = new Set((await store.listObjects(key)).filter(o => o.safetyTags.some(t => restrictedDisclosure.has(t))).map(o => o.id));
+    return list.filter(
+      e =>
+        own(e) &&
+        !e.objectIds.some(id => restricted.has(id)) &&
+        !suggestSafetyTags(`${e.label.replace(/[_.:-]/g, ' ')} ${e.summary}`).some(t => restrictedDisclosure.has(t)),
+    );
   }
 
   // ---------- ingest ----------
@@ -409,15 +426,15 @@ export function createHomeMemory(options: HomeMemoryOptions) {
    * Where is something? Pass `speaker` whenever a person asked, so sensitive locations are withheld
    * from children, guests and unidentified people. Omit it only for the robot's own planning.
    */
-  async function whereIs(query: string, opts: {speaker?: SpeakerResolution} = {}): Promise<WhereIsAnswer> {
+  async function whereIs(query: string | {objectId: string}, opts: {speaker?: SpeakerResolution} = {}): Promise<WhereIsAnswer> {
     const [objects, places] = await Promise.all([store.listObjects(key), store.listPlaces(key)]);
-    const match = resolveObject(objects, query, {speakerId: opts.speaker?.memberId ?? null})[0];
-    if (!match) return {status: 'unknown_object', answer: `I don't know any object called "${query}".`};
-    const object = match.object;
+    const object =
+      typeof query === 'string' ?
+        resolveObject(objects, query, {speakerId: opts.speaker?.memberId ?? null})[0]?.object
+      : objects.find(o => o.id === query.objectId);
+    if (!object) return {status: 'unknown_object', answer: `I don't know any object called "${typeof query === 'string' ? query : query.objectId}".`};
     if (opts.speaker && object.safetyTags.some(t => restrictedDisclosure.has(t))) {
-      const s = opts.speaker;
-      const trusted = s.status === 'identified' && (s.role === 'owner' || s.role === 'adult' || s.role === 'caregiver');
-      if (!trusted) return {status: 'withheld', object, answer: `I can't share where the ${object.name} is. Please ask an adult in the household.`};
+      if (!isTrustedAdult(opts.speaker)) return {status: 'withheld', object, answer: `I can't share where the ${object.name} is. Please ask an adult in the household.`};
     }
     const t = now();
     const sightings = await store.listSightings(key, object.id, {since: t - Math.max(spatialPolicy.habitWindowSec, 365 * 86400), limit: 500});
@@ -478,7 +495,9 @@ export function createHomeMemory(options: HomeMemoryOptions) {
       const facts = snap.facts.persona.filter(f => !f.disabled);
       if (facts.length) sections.push(`HOUSEHOLD FACTS:\n${facts.map(f => `- ${f.content}`).join('\n')}`);
     }
-    const recent = await episodes({range: input.recent ?? 'last_24h', limit: input.maxEpisodes ?? 10, kinds: ['activity', 'task', 'event']});
+    const recent = (
+      await visibleEpisodes(input.speaker, await episodes({range: input.recent ?? 'last_24h', limit: 500, kinds: ['activity', 'task', 'event']}))
+    ).slice(0, input.maxEpisodes ?? 10);
     if (recent.length) sections.push(`RECENT EVENTS:\n${(await describe(recent)).map(l => `- ${l}`).join('\n')}`);
     for (const q of input.objectQueries ?? []) {
       const res = await whereIs(q, {speaker: input.speaker});
@@ -500,6 +519,10 @@ export function createHomeMemory(options: HomeMemoryOptions) {
 
   return {
     key,
+    memory,
+    householdKey,
+    memberKey,
+    now,
     upsertMember,
     listMembers: () => store.listMembers(key),
     identify,
@@ -516,6 +539,7 @@ export function createHomeMemory(options: HomeMemoryOptions) {
     episodes,
     lastTime,
     describe,
+    visibleEpisodes,
     addHouseholdFact,
     checkAction,
     buildContext,

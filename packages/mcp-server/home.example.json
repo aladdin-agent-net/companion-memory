@@ -1,0 +1,25 @@
+{
+  "homeId": "my-home",
+  "robotId": "steward",
+  "robotName": "Steward",
+  "timezone": "Europe/Berlin",
+  "database": "home.db",
+  "members": [
+    {"id": "tom", "displayName": "Tom", "role": "owner", "aliases": ["Dad"]},
+    {"id": "lily", "displayName": "Lily", "role": "child"}
+  ],
+  "places": [
+    {"id": "kitchen", "name": "Kitchen", "kind": "room"},
+    {"id": "kitchen-cabinet", "name": "Kitchen cabinet", "kind": "furniture", "parentId": "kitchen", "aliases": ["cupboard"]},
+    {"id": "bathroom", "name": "Bathroom", "kind": "room"},
+    {"id": "hall-table", "name": "Hall table", "kind": "furniture"}
+  ],
+  "objects": [
+    {"id": "pill-box", "name": "Pill box", "aliases": ["medicine"], "ownerId": "tom", "safetyTags": ["medication"]},
+    {"id": "car-keys", "name": "Car keys", "aliases": ["keys"], "ownerId": "tom", "safetyTags": ["valuable"]}
+  ],
+  "actions": {
+    "water_plants": {"risk": "low"}
+  },
+  "clients": []
+}

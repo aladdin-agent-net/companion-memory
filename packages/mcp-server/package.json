@@ -1,0 +1,32 @@
+{
+  "name": "companion-memory-mcp",
+  "version": "0.3.0",
+  "description": "MCP server that gives agents and robots a household memory: who is speaking, where things are, what happened, and whether an action needs confirmation.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aladdin-agent-net/companion-memory.git",
+    "directory": "packages/mcp-server"
+  },
+  "homepage": "https://github.com/aladdin-agent-net/companion-memory#readme",
+  "type": "module",
+  "bin": {"companion-memory-mcp": "dist/cli.js"},
+  "files": ["dist", "skills", "home.example.json"],
+  "engines": {"node": ">=22.13"},
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/cli.js --external:@modelcontextprotocol/* --external:zod --log-level=warning",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "keywords": ["mcp", "mcp-server", "agent-skills", "memory", "household", "smart-home", "robotics", "ai-agent"],
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "companion-memory": "0.3.0",
+    "esbuild": "^0.25.0"
+  }
+}

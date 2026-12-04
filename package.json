@@ -1,52 +1,17 @@
 {
-  "name": "companion-memory",
-  "version": "0.2.0",
-  "description": "Long-term memory for AI characters, companions and household robots: facts, relationships, speaker-aware access, object locations, episodic timeline and a safety gate.",
+  "name": "companion-memory-monorepo",
+  "private": true,
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/aladdin-agent-net/companion-memory.git"
-  },
-  "homepage": "https://github.com/aladdin-agent-net/companion-memory#readme",
-  "bugs": {
-    "url": "https://github.com/aladdin-agent-net/companion-memory/issues"
-  },
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist",
-    "CHANGELOG.md"
-  ],
-  "engines": {
-    "node": ">=20"
-  },
+  "workspaces": ["packages/memory", "packages/mcp-server"],
+  "engines": {"node": ">=20"},
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "example": "tsx examples/basic.ts",
-    "example:home": "tsx examples/home-robot.ts"
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run build -w companion-memory && npm run typecheck --workspaces",
+    "test": "npm run build && npm run test --workspaces",
+    "example": "npm run example -w companion-memory",
+    "example:home": "npm run example:home -w companion-memory"
   },
-  "keywords": [
-    "llm",
-    "memory",
-    "roleplay",
-    "character",
-    "companion",
-    "chatbot",
-    "long-term-memory",
-    "robotics",
-    "embodied-ai",
-    "home-robot",
-    "episodic-memory"
-  ],
   "devDependencies": {
     "@types/node": "^22.10.0",
     "tsx": "^4.19.0",

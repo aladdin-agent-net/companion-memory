@@ -1,3 +1,4 @@
+import {MemoryError} from './errors.js';
 import {findSupersededFacts} from './correction.js';
 import {isDuplicateOfAny} from './dedup.js';
 import {
@@ -242,15 +243,15 @@ export function createMemoryEngine(options: MemoryEngineOptions) {
 
   async function pin(key: MemoryKey, message: {role: Role; content: string}) {
     const pins = await store.listPins(key);
-    if (pins.length >= limits.maxPins) throw new Error(`Pin limit reached (${limits.maxPins})`);
+    if (pins.length >= limits.maxPins) throw new MemoryError('limit_reached', `Pin limit reached (${limits.maxPins})`);
     return store.addPin(key, {role: message.role, content: message.content.slice(0, 2_000)});
   }
 
   async function addFact(key: MemoryKey, fact: {scope: FactScope; content: string; subjectName?: string}) {
     const content = fact.content.replace(/\s+/g, ' ').trim();
-    if (!content || content.length > MAX_FACT_CHARS) throw new Error(`Fact must be 1–${MAX_FACT_CHARS} characters`);
+    if (!content || content.length > MAX_FACT_CHARS) throw new MemoryError('invalid_input', `Fact must be 1–${MAX_FACT_CHARS} characters`);
     const facts = await store.listFacts(key);
-    if (facts.length >= limits.maxFacts) throw new Error(`Fact limit reached (${limits.maxFacts})`);
+    if (facts.length >= limits.maxFacts) throw new MemoryError('limit_reached', `Fact limit reached (${limits.maxFacts})`);
     return store.addFact(key, {...fact, content, source: 'manual'});
   }
 

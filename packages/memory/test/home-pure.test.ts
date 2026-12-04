@@ -62,8 +62,8 @@ describe('resolveSpeaker', () => {
     expect(resolveSpeaker(members, [{source: 'device', memberId: 'ghost', score: 1}, {source: 'face', memberId: 'dad', score: Number.NaN}]).status).toBe('unknown');
   });
 
-  it('gives unknown speakers household read-only access', () => {
-    expect(memoryAccessFor(UNKNOWN_SPEAKER)).toEqual({personal: 'none', householdRead: true, householdWrite: false, administer: false});
+  it('gives unknown speakers no stored facts and no timeline', () => {
+    expect(memoryAccessFor(UNKNOWN_SPEAKER)).toEqual({personal: 'none', householdRead: false, householdWrite: false, timeline: 'none', administer: false});
     const owner: SpeakerResolution = {status: 'identified', memberId: 'dad', role: 'owner', confidence: 1, candidates: []};
     expect(memoryAccessFor(owner).administer).toBe(true);
   });

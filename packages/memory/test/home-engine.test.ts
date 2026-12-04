@@ -207,7 +207,7 @@ describe.each(setups)('home memory (%s)', (_name, setup) => {
 
     const strangerCtx = await hm.buildContext({speaker: {status: 'unknown', memberId: null, role: null, confidence: 0, candidates: []}});
     expect(strangerCtx).not.toContain('peanuts');
-    expect(strangerCtx).toContain('Dinner is usually at 7pm.');
+    expect(strangerCtx).not.toContain('Dinner is usually at 7pm.');
   });
 
   it('forgets a member everywhere', async () => {

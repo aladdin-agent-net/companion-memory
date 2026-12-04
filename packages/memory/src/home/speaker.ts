@@ -102,27 +102,37 @@ export type MemoryAccess = {
   householdRead: boolean;
   /** Add household facts, places and object locations by telling the robot. */
   householdWrite: boolean;
+  /**
+   * What happened at home. `filtered` hides events about sensitive objects and other people's conversations;
+   * guests and unidentified people see nothing, since a timeline reveals when a home is empty.
+   */
+  timeline: 'all' | 'filtered' | 'none';
   /** Change members, places or safety tags. */
   administer: boolean;
 };
 
 /**
- * Default access rules. Unknown or ambiguous speakers get household read-only access and nothing personal,
- * so a visitor cannot read or overwrite a family member's memory by claiming their name.
+ * Default access rules. Unknown or ambiguous speakers get no stored facts and no timeline; they can still
+ * ask where ordinary objects are. A visitor cannot read or overwrite a family member's memory by claiming their name.
  */
 export function memoryAccessFor(speaker: SpeakerResolution): MemoryAccess {
   if (speaker.status !== 'identified' || !speaker.role) {
-    return {personal: 'none', householdRead: true, householdWrite: false, administer: false};
+    return {personal: 'none', householdRead: false, householdWrite: false, timeline: 'none', administer: false};
   }
   switch (speaker.role) {
     case 'owner':
-      return {personal: 'read_write', householdRead: true, householdWrite: true, administer: true};
+      return {personal: 'read_write', householdRead: true, householdWrite: true, timeline: 'all', administer: true};
     case 'adult':
     case 'caregiver':
-      return {personal: 'read_write', householdRead: true, householdWrite: true, administer: false};
+      return {personal: 'read_write', householdRead: true, householdWrite: true, timeline: 'all', administer: false};
     case 'child':
-      return {personal: 'read_write', householdRead: true, householdWrite: true, administer: false};
+      return {personal: 'read_write', householdRead: true, householdWrite: true, timeline: 'filtered', administer: false};
     case 'guest':
-      return {personal: 'none', householdRead: true, householdWrite: false, administer: false};
+      return {personal: 'none', householdRead: true, householdWrite: false, timeline: 'none', administer: false};
   }
+}
+
+/** Identified owner, adult or caregiver: may learn sensitive locations and delete household facts. */
+export function isTrustedAdult(speaker: SpeakerResolution): boolean {
+  return speaker.status === 'identified' && (speaker.role === 'owner' || speaker.role === 'adult' || speaker.role === 'caregiver');
 }
